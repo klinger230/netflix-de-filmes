@@ -158,6 +158,19 @@
 
   footer { padding: 8px clamp(16px, 4vw, 56px) 44px; color: #77776f; font-size: 13px; line-height: 1.6; }
 
+  /* ---------- testar link ---------- */
+  .tester { background:#14141c; border:1px solid rgba(255,255,255,.09); border-radius:12px; padding:clamp(20px,4vw,32px); margin:10px 0 24px; }
+  .tester h2 { margin:0 0 6px; font-size:clamp(20px,3vw,27px); }
+  .tester h2 em { color:#e50914; font-style:normal; }
+  .tester p { color:#bdbdb4; line-height:1.6; margin:0 0 16px; max-width:720px; }
+  .tester-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .tester input { flex:1 1 320px; min-height:48px; padding:12px 14px; background:#0a0a0e; color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:5px; outline:none; }
+  .tester input:focus { border-color:#fff; }
+  .tester .btn { background:#e50914; color:#fff; }
+  .tester .btn:hover { background:#c40812; }
+  .tester-msg { min-height:22px; margin:12px 0 0 !important; font-size:14px; }
+  .modal-body a.original { display:inline-block; margin-top:16px; color:#fff; font-weight:700; }
+
   /* ---------- modal / player ---------- */
   .backdrop {
     position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.78);
@@ -220,6 +233,16 @@
 <main>
   <div id="fileiras"></div>
 
+  <section class="tester" aria-labelledby="testarTitulo">
+    <h2 id="testarTitulo">Testar um <em>link agora</em></h2>
+    <p>Cole um link do Google Drive, do MEGA (completo, com a chave depois do #), do TeraBox ou do YouTube e toque aqui na hora, sem adicionar ao catálogo. Se funcionar, é só mandar o título e esse mesmo link pra Jéssica colocar de vez.</p>
+    <form class="tester-row" id="formTestar">
+      <input id="linkTeste" type="url" inputmode="url" placeholder="Cole o link do vídeo aqui…" aria-label="Link do vídeo para testar" />
+      <button class="btn" type="submit">▶ Testar</button>
+    </form>
+    <p class="tester-msg" id="msgTeste" role="status"></p>
+  </section>
+
   <section class="howto" aria-labelledby="comoTitulo">
     <h2 id="comoTitulo">Como colocar <em>os seus filmes</em> aqui</h2>
     <p>Esta página é um arquivo só (<code>index.html</code>). Você sobe ele no GitHub, ativa o GitHub Pages e, sempre que quiser um filme novo, edita a lista <code>FILMES</code> no começo do script — o filme aparece sozinho na fileira da categoria dele.</p>
@@ -252,6 +275,7 @@
       <h2 id="modalTitulo"></h2>
       <div class="meta" id="modalMeta"></div>
       <p class="syn" id="modalSinopse"></p>
+      <a class="original" id="modalOriginal" href="#" target="_blank" rel="noopener" hidden>Abrir no site original ↗</a>
     </div>
   </div>
 </div>
@@ -519,9 +543,15 @@ const player = document.getElementById("player");
 function abrirFilme(indice) {
   const f = FILMES[indice];
   if (!f) return;
+  abrirObjeto(f);
+}
+function abrirObjeto(f) {
   document.getElementById("modalTitulo").textContent = f.titulo;
   document.getElementById("modalMeta").innerHTML = metaHTML(f, true);
   document.getElementById("modalSinopse").textContent = f.sinopse || "";
+  const original = document.getElementById("modalOriginal");
+  if (/^https?:\/\//i.test(f.video || "")) { original.href = f.video; original.hidden = false; }
+  else { original.removeAttribute("href"); original.hidden = true; }
 
   const yt = youtubeId(f.video);
   const drive = googleDriveId(f.video);
@@ -571,6 +601,27 @@ document.getElementById("busca").addEventListener("input", function (e) {
 window.addEventListener("scroll", function () {
   document.getElementById("topo").classList.toggle("solid", window.scrollY > 24);
 }, { passive: true });
+
+/* ---------- testar link sem adicionar ao catálogo ---------- */
+document.getElementById("formTestar").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const link = document.getElementById("linkTeste").value.trim();
+  const msg = document.getElementById("msgTeste");
+  if (!link) { msg.textContent = "Cole um link primeiro, pai."; return; }
+  let fonte = null;
+  if (youtubeId(link)) fonte = "YouTube";
+  else if (googleDriveId(link)) fonte = "Google Drive";
+  else if (megaEmbedUrl(link)) fonte = "MEGA";
+  else if (teraboxEmbedUrl(link)) fonte = "TeraBox";
+  if (!fonte) {
+    msg.textContent = /mega\./i.test(link)
+      ? "Esse link do MEGA parece incompleto: ele precisa vir com a chave depois do #."
+      : "Não reconheci esse link. Confira se ele é do Drive, do MEGA, do TeraBox ou do YouTube.";
+    return;
+  }
+  msg.textContent = "Link do " + fonte + " reconhecido — abrindo o player…";
+  abrirObjeto({ titulo: "Teste de link (" + fonte + ")", categoria: "Teste", sinopse: "Se o vídeo tocar aqui, esse link serve pra entrar no catálogo. Se o " + fonte + " pedir login ou travar, use o atalho abaixo pra abrir no site original.", video: link });
+});
 
 /* ---------- liga tudo ---------- */
 montarDestaque();
