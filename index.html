@@ -237,7 +237,7 @@
   <span class="k">duracao</span>: <span class="s">"1h 45min"</span>,
   <span class="k">sinopse</span>: <span class="s">"Resumo do filme…"</span>,
   <span class="k">capa</span>: <span class="s">""</span>,               <span class="c">// link da imagem ou "" p/ capa automática</span>
-  <span class="k">video</span>: <span class="s">"https://drive.google.com/file/d/XXXX/view"</span> <span class="c">// Drive, YouTube ou "filmes/meu-filme.mp4"</span>
+  <span class="k">video</span>: <span class="s">"https://drive.google.com/file/d/XXXX/view"</span> <span class="c">// Drive, MEGA, TeraBox, YouTube ou "filmes/meu-filme.mp4"</span>
 },</pre>
   </section>
 </main>
@@ -280,6 +280,11 @@
                    • link do Google Drive compartilhado como
                      "Qualquer pessoa com o link" (o vídeo pesado
                      continua no Drive; aqui vai só o link)
+                   • link completo do MEGA, com a chave depois
+                     do "#" (ex.: mega.nz/file/XXXX#CHAVE)
+                   • link de compartilhamento do TeraBox
+                     (pode pedir login ou abrir o app em alguns
+                     aparelhos; teste com o seu link)
                    • link do YouTube (watch, youtu.be ou shorts)
                    • link direto de .mp4 (https://.../filme.mp4)
                    • arquivo no seu repositório (ex.: "filmes/filme.mp4")
@@ -362,6 +367,30 @@ function googleDriveId(url) {
   const m = texto.match(/(?:drive|docs)\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/) ||
             texto.match(/(?:drive|docs)\.google\.com\/(?:open|uc|download)\?[^#]*\bid=([A-Za-z0-9_-]{10,})/);
   return m ? m[1] : null;
+}
+function megaEmbedUrl(url) {
+  if (!url) return null;
+  const texto = String(url).trim();
+  let m = texto.match(/mega\.(?:nz|co\.nz)\/(?:file|embed)\/([A-Za-z0-9_-]{6,})#([A-Za-z0-9_-]{10,})/i) ||
+          texto.match(/mega\.(?:nz|co\.nz)\/folder\/[A-Za-z0-9_-]+\/file\/([A-Za-z0-9_-]{6,})#([A-Za-z0-9_-]{10,})/i) ||
+          texto.match(/mega\.(?:nz|co\.nz)\/#!([A-Za-z0-9_-]{6,})!([A-Za-z0-9_-]{10,})/i);
+  return m ? "https://mega.nz/embed/" + m[1] + "#" + m[2] : null;
+}
+function teraboxEmbedUrl(url) {
+  if (!url) return null;
+  const texto = String(url).trim();
+  const dominio = "(?:www\\.)?(?:terabox\\.com|1024terabox\\.com|teraboxapp\\.com|terabox\\.app|1024tera\\.com|4funbox\\.com|mirrobox\\.com|nephobox\\.com|momerybox\\.com|tibibox\\.com|freeterabox\\.com|terabox\\.club|terasharelink\\.com|teraboxlink\\.com)";
+  let codigo = null;
+  let m = texto.match(new RegExp(dominio + "/s/1([A-Za-z0-9_-]+)", "i"));
+  if (m) codigo = m[1];
+  if (!codigo) {
+    m = texto.match(new RegExp(dominio + "/(?:sharing/(?:link|embed)|wap/share/filelist)\\?[^#]*\\bsurl=([A-Za-z0-9_-]+)", "i"));
+    if (m) codigo = m[1];
+  }
+  if (!codigo) return null;
+  const senha = texto.match(/[?&]pwd=([A-Za-z0-9_-]+)/i);
+  return "https://www.terabox.com/sharing/embed?surl=" + codigo +
+    (senha ? "&pwd=" + senha[1] : "");
 }
 function metaHTML(f, comCategoria) {
   let h = '<span class="match">98% para você</span>';
@@ -496,6 +525,8 @@ function abrirFilme(indice) {
 
   const yt = youtubeId(f.video);
   const drive = googleDriveId(f.video);
+  const mega = megaEmbedUrl(f.video);
+  const terabox = teraboxEmbedUrl(f.video);
   if (yt) {
     player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt +
       '?autoplay=1&rel=0" title="Player de ' + esc(f.titulo) +
@@ -504,12 +535,20 @@ function abrirFilme(indice) {
     player.innerHTML = '<iframe src="https://drive.google.com/file/d/' + drive +
       '/preview" title="Player de ' + esc(f.titulo) +
       '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  } else if (mega) {
+    player.innerHTML = '<iframe src="' + esc(mega) +
+      '" title="Player de ' + esc(f.titulo) +
+      '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  } else if (terabox) {
+    player.innerHTML = '<iframe src="' + esc(terabox) +
+      '" title="Player de ' + esc(f.titulo) +
+      '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
   } else if (f.video) {
     player.innerHTML = '<video src="' + esc(f.video) + '" controls autoplay playsinline></video>';
   } else {
     player.innerHTML = '<div class="no-video" style="background:' + gradiente(f.titulo) + '">' +
       "<strong>Este filme ainda não tem vídeo</strong>" +
-      "<span>Para ele tocar aqui, preencha o campo <code>video</code> deste filme na lista <code>FILMES</code> com um link do Google Drive, um link do YouTube ou o caminho do arquivo .mp4 no repositório.</span></div>";
+      "<span>Para ele tocar aqui, preencha o campo <code>video</code> deste filme na lista <code>FILMES</code> com um link do Google Drive, do MEGA, do TeraBox, do YouTube ou o caminho do arquivo .mp4 no repositório.</span></div>";
   }
   backdrop.classList.add("open");
   document.body.style.overflow = "hidden";
