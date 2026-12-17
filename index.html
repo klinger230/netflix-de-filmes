@@ -237,7 +237,7 @@
   <span class="k">duracao</span>: <span class="s">"1h 45min"</span>,
   <span class="k">sinopse</span>: <span class="s">"Resumo do filme…"</span>,
   <span class="k">capa</span>: <span class="s">""</span>,               <span class="c">// link da imagem ou "" p/ capa automática</span>
-  <span class="k">video</span>: <span class="s">"https://www.youtube.com/watch?v=XXXX"</span> <span class="c">// ou "filmes/meu-filme.mp4"</span>
+  <span class="k">video</span>: <span class="s">"https://drive.google.com/file/d/XXXX/view"</span> <span class="c">// Drive, YouTube ou "filmes/meu-filme.mp4"</span>
 },</pre>
   </section>
 </main>
@@ -277,6 +277,9 @@
                  Deixe "" (vazio) e a página cria uma capa
                  automática colorida com o título.
      video     → onde o filme toca. Aceita:
+                   • link do Google Drive compartilhado como
+                     "Qualquer pessoa com o link" (o vídeo pesado
+                     continua no Drive; aqui vai só o link)
                    • link do YouTube (watch, youtu.be ou shorts)
                    • link direto de .mp4 (https://.../filme.mp4)
                    • arquivo no seu repositório (ex.: "filmes/filme.mp4")
@@ -351,6 +354,13 @@ function gradiente(titulo) {
 function youtubeId(url) {
   if (!url) return null;
   const m = String(url).match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+function googleDriveId(url) {
+  if (!url) return null;
+  const texto = String(url);
+  const m = texto.match(/(?:drive|docs)\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/) ||
+            texto.match(/(?:drive|docs)\.google\.com\/(?:open|uc|download)\?[^#]*\bid=([A-Za-z0-9_-]{10,})/);
   return m ? m[1] : null;
 }
 function metaHTML(f, comCategoria) {
@@ -485,16 +495,21 @@ function abrirFilme(indice) {
   document.getElementById("modalSinopse").textContent = f.sinopse || "";
 
   const yt = youtubeId(f.video);
+  const drive = googleDriveId(f.video);
   if (yt) {
     player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt +
       '?autoplay=1&rel=0" title="Player de ' + esc(f.titulo) +
       '" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  } else if (drive) {
+    player.innerHTML = '<iframe src="https://drive.google.com/file/d/' + drive +
+      '/preview" title="Player de ' + esc(f.titulo) +
+      '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
   } else if (f.video) {
     player.innerHTML = '<video src="' + esc(f.video) + '" controls autoplay playsinline></video>';
   } else {
     player.innerHTML = '<div class="no-video" style="background:' + gradiente(f.titulo) + '">' +
       "<strong>Este filme ainda não tem vídeo</strong>" +
-      "<span>Para ele tocar aqui, preencha o campo <code>video</code> deste filme na lista <code>FILMES</code> com um link do YouTube ou o caminho do arquivo .mp4 no repositório.</span></div>";
+      "<span>Para ele tocar aqui, preencha o campo <code>video</code> deste filme na lista <code>FILMES</code> com um link do Google Drive, um link do YouTube ou o caminho do arquivo .mp4 no repositório.</span></div>";
   }
   backdrop.classList.add("open");
   document.body.style.overflow = "hidden";
