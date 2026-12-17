@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Netflix de Filmes</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: #0b0b0f;
+    color: #f5f5f1;
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  img { display: block; max-width: 100%; }
+
+  /* ---------- topo ---------- */
+  header {
+    position: fixed; inset: 0 0 auto 0; z-index: 50;
+    display: flex; align-items: center; gap: 28px;
+    padding: 14px clamp(16px, 4vw, 56px);
+    background: linear-gradient(180deg, rgba(0,0,0,.85), rgba(0,0,0,0));
+    transition: background .3s ease;
+  }
+  header.solid { background: rgba(11,11,15,.96); box-shadow: 0 1px 0 rgba(255,255,255,.08); }
+  .logo {
+    color: #e50914; font-weight: 900; letter-spacing: .04em;
+    font-size: clamp(20px, 3vw, 30px); line-height: 1; white-space: nowrap;
+    text-transform: uppercase; transform: scaleY(1.12);
+  }
+  .logo small { display: block; font-size: 10px; letter-spacing: .42em; color: #fff; font-weight: 700; margin-top: 3px; }
+  nav.cats { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav.cats button {
+    background: none; border: 0; color: #d6d6d0; padding: 10px 12px;
+    min-height: 40px; font-size: 14px; border-radius: 6px;
+  }
+  nav.cats button:hover { color: #fff; }
+  nav.cats button.active { color: #fff; font-weight: 700; box-shadow: inset 0 -2px 0 #e50914; border-radius: 0; }
+  .search { margin-left: auto; position: relative; flex: 0 1 280px; }
+  .search input {
+    width: 100%; min-height: 42px; padding: 10px 14px 10px 40px;
+    background: rgba(0,0,0,.65); color: #fff; border: 1px solid rgba(255,255,255,.45);
+    border-radius: 4px; outline: none; font-size: 14px;
+  }
+  .search input:focus { border-color: #fff; background: #000; }
+  .search input::placeholder { color: #a9a9a2; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; fill: #fff; pointer-events: none; }
+
+  /* ---------- banner de destaque ---------- */
+  .hero { position: relative; min-height: min(88svh, 760px); display: flex; align-items: flex-end; overflow: hidden; background: #14141c; }
+  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero-grad { position: absolute; inset: 0; }
+  .hero-shade {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(11,11,15,.92) 0%, rgba(11,11,15,.55) 45%, rgba(11,11,15,0) 75%),
+      linear-gradient(0deg, #0b0b0f 2%, rgba(11,11,15,0) 45%);
+  }
+  .hero-inner { position: relative; z-index: 2; padding: 120px clamp(16px, 4vw, 56px) clamp(56px, 9vh, 96px); max-width: 720px; }
+  .hero-tag { color: #e50914; font-weight: 800; letter-spacing: .34em; font-size: 12px; text-transform: uppercase; margin: 0 0 14px; }
+  .hero h1 { margin: 0 0 16px; font-size: clamp(38px, 7vw, 76px); line-height: .98; letter-spacing: -.01em; text-shadow: 0 2px 24px rgba(0,0,0,.6); }
+  .meta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; color: #cfcfc8; font-size: 14px; margin-bottom: 14px; }
+  .meta .match { color: #46d369; font-weight: 700; }
+  .meta .badge { border: 1px solid rgba(255,255,255,.5); padding: 1px 7px; font-size: 12px; }
+  .hero p.syn { margin: 0 0 26px; font-size: clamp(15px, 2vw, 19px); line-height: 1.5; color: #eee; max-width: 560px; text-shadow: 0 1px 10px rgba(0,0,0,.8); }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 5px;
+    padding: 12px 28px; min-height: 48px; font-size: 17px; font-weight: 700;
+  }
+  .btn svg { width: 22px; height: 22px; fill: currentColor; }
+  .btn-play { background: #fff; color: #000; }
+  .btn-play:hover { background: rgba(255,255,255,.78); }
+  .btn-info { background: rgba(109,109,110,.7); color: #fff; }
+  .btn-info:hover { background: rgba(109,109,110,.45); }
+
+  /* ---------- fileiras ---------- */
+  main { position: relative; z-index: 3; padding: 8px clamp(16px, 4vw, 56px) 24px; margin-top: -28px; }
+  section.row { margin: 0 0 38px; }
+  section.row h2 { font-size: clamp(18px, 2.4vw, 24px); margin: 0 0 14px; font-weight: 700; }
+  section.row h2 .count { color: #8a8a84; font-size: 13px; font-weight: 400; margin-left: 8px; }
+  .grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  }
+  .card {
+    background: #1a1a22; border: 0; padding: 0; text-align: left; color: inherit;
+    border-radius: 8px; overflow: hidden; position: relative;
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .card:hover, .card:focus-visible { transform: translateY(-4px) scale(1.02); box-shadow: 0 14px 34px rgba(0,0,0,.65); z-index: 2; outline: none; }
+  .thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .auto {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 18px; text-align: center;
+  }
+  .thumb .auto span { font-size: clamp(19px, 2.2vw, 26px); font-weight: 900; line-height: 1.12; letter-spacing: -.01em; text-shadow: 0 2px 16px rgba(0,0,0,.55); }
+  .thumb .play {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.35); opacity: 0; transition: opacity .2s ease;
+  }
+  .card:hover .play, .card:focus-visible .play { opacity: 1; }
+  .thumb .play i {
+    width: 54px; height: 54px; border: 2px solid #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45);
+  }
+  .thumb .play svg { width: 22px; height: 22px; fill: #fff; margin-left: 3px; }
+  .tag-exemplo {
+    position: absolute; top: 10px; left: 10px; z-index: 2;
+    background: #e50914; color: #fff; font-size: 10px; font-weight: 800;
+    letter-spacing: .14em; padding: 4px 8px; border-radius: 3px;
+  }
+  .card-body { padding: 12px 14px 14px; }
+  .card-body h3 { margin: 0 0 6px; font-size: 16px; line-height: 1.25; }
+  .card-body .sub { color: #a9a9a2; font-size: 13px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .card-body .sub .cat { color: #d6d6d0; }
+
+  .empty {
+    border: 1px dashed rgba(255,255,255,.28); border-radius: 10px;
+    padding: 40px 24px; text-align: center; color: #bdbdb4; margin-bottom: 38px;
+  }
+  .empty strong { color: #fff; display: block; font-size: 19px; margin-bottom: 8px; }
+
+  /* ---------- como adicionar ---------- */
+  .howto {
+    background: #14141c; border: 1px solid rgba(255,255,255,.09); border-radius: 12px;
+    padding: clamp(20px, 4vw, 36px); margin: 10px 0 48px;
+  }
+  .howto h2 { margin: 0 0 6px; font-size: clamp(20px, 3vw, 27px); }
+  .howto h2 em { color: #e50914; font-style: normal; }
+  .howto > p { color: #bdbdb4; line-height: 1.6; margin: 0 0 20px; max-width: 720px; }
+  .steps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 22px; }
+  .step { background: #1c1c26; border-radius: 10px; padding: 18px; }
+  .step b.num {
+    display: inline-flex; width: 30px; height: 30px; border-radius: 50%;
+    background: #e50914; color: #fff; align-items: center; justify-content: center;
+    font-size: 15px; margin-bottom: 10px;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 16px; }
+  .step p { margin: 0; color: #bdbdb4; font-size: 14px; line-height: 1.55; }
+  code { background: rgba(255,255,255,.1); padding: 1px 6px; border-radius: 4px; font-size: .92em; color: #ffd7d9; }
+  pre {
+    margin: 0; background: #0a0a0e; border: 1px solid rgba(255,255,255,.1); border-radius: 10px;
+    padding: 18px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+    font-size: 13px; line-height: 1.65; color: #d8d8d0;
+  }
+  pre .c { color: #7d8590; }
+  pre .s { color: #a5d6a7; }
+  pre .k { color: #ff8a90; }
+
+  footer { padding: 8px clamp(16px, 4vw, 56px) 44px; color: #77776f; font-size: 13px; line-height: 1.6; }
+
+  /* ---------- modal / player ---------- */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.78);
+    display: none; align-items: flex-start; justify-content: center;
+    overflow-y: auto; padding: 24px 14px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  .backdrop.open { display: flex; }
+  .modal {
+    background: #181818; width: min(880px, 100%); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.8); position: relative;
+    animation: pop .22s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .modal { animation: none; } .card { transition: none; } html { scroll-behavior: auto; } }
+  .player { position: relative; aspect-ratio: 16 / 9; background: #000; }
+  .player iframe, .player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .player .no-video {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px;
+    align-items: center; justify-content: center; text-align: center; padding: 28px;
+    color: #cfcfc8; line-height: 1.6;
+  }
+  .player .no-video strong { color: #fff; font-size: 20px; }
+  .close {
+    position: absolute; top: 12px; right: 12px; z-index: 5;
+    width: 44px; height: 44px; border-radius: 50%; border: 0;
+    background: #181818; color: #fff; font-size: 20px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .close:hover { background: #2a2a2a; }
+  .modal-body { padding: clamp(18px, 4vw, 36px); }
+  .modal-body h2 { margin: 0 0 12px; font-size: clamp(26px, 4.5vw, 40px); line-height: 1.05; padding-right: 40px; }
+  .modal-body p.syn { color: #e2e2da; line-height: 1.65; margin: 0; max-width: 640px; }
+
+  @media (max-width: 720px) {
+    header { flex-wrap: wrap; gap: 10px 16px; padding-top: 12px; }
+    nav.cats { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+    nav.cats::-webkit-scrollbar { display: none; }
+    nav.cats button { white-space: nowrap; padding: 10px 10px; }
+    .search { flex: 1 1 140px; }
+    .hero { min-height: 78svh; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+    .btn { padding: 11px 20px; font-size: 15px; }
+    main { margin-top: -16px; }
+  }
+</style>
+</head>
+<body>
+
+<header id="topo">
+  <div class="logo">Netflix<small>de filmes</small></div>
+  <nav class="cats" id="menuCategorias" aria-label="Categorias"></nav>
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+    <input id="busca" type="search" placeholder="Buscar filme…" aria-label="Buscar filme pelo título" />
+  </div>
+</header>
+
+<section class="hero" id="destaque" aria-label="Filme em destaque"></section>
+
+<main>
+  <div id="fileiras"></div>
+
+  <section class="howto" aria-labelledby="comoTitulo">
+    <h2 id="comoTitulo">Como colocar <em>os seus filmes</em> aqui</h2>
+    <p>Esta página é um arquivo só (<code>index.html</code>). Você sobe ele no GitHub, ativa o GitHub Pages e, sempre que quiser um filme novo, edita a lista <code>FILMES</code> no começo do script — o filme aparece sozinho na fileira da categoria dele.</p>
+    <div class="steps">
+      <div class="step"><b class="num">1</b><h3>Crie o repositório</h3><p>No GitHub, crie um repositório novo (ex.: <code>minha-netflix</code>) e envie este arquivo como <code>index.html</code>.</p></div>
+      <div class="step"><b class="num">2</b><h3>Ative o GitHub Pages</h3><p>No repositório, vá em <strong>Settings → Pages</strong>, escolha a branch <code>main</code> e salve. Em instantes o site fica no ar.</p></div>
+      <div class="step"><b class="num">3</b><h3>Adicione um filme</h3><p>Abra o <code>index.html</code> no GitHub, clique no lápis (editar), copie um bloco da lista <code>FILMES</code>, cole e troque os dados.</p></div>
+      <div class="step"><b class="num">4</b><h3>Salve e pronto</h3><p>Clique em <strong>Commit changes</strong>. O GitHub Pages atualiza o site sozinho em poucos minutos.</p></div>
+    </div>
+    <pre><span class="c">// Modelo de um filme — copie, cole na lista FILMES e troque os dados:</span>
+{
+  <span class="k">titulo</span>: <span class="s">"Nome do filme"</span>,
+  <span class="k">categoria</span>: <span class="s">"Ação"</span>,          <span class="c">// vira uma fileira na página</span>
+  <span class="k">ano</span>: <span class="s">2024</span>,
+  <span class="k">duracao</span>: <span class="s">"1h 45min"</span>,
+  <span class="k">sinopse</span>: <span class="s">"Resumo do filme…"</span>,
+  <span class="k">capa</span>: <span class="s">""</span>,               <span class="c">// link da imagem ou "" p/ capa automática</span>
+  <span class="k">video</span>: <span class="s">"https://www.youtube.com/watch?v=XXXX"</span> <span class="c">// ou "filmes/meu-filme.mp4"</span>
+},</pre>
+  </section>
+</main>
+
+<footer>Netflix de Filmes — sua coleção pessoal, hospedada no GitHub Pages. Os filmes marcados como <strong>EXEMPLO</strong> são curtas livres da Blender Foundation, só para testar o player: apague-os da lista quando colocar os seus.</footer>
+
+<div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+  <div class="modal">
+    <button class="close" id="fechar" aria-label="Fechar">✕</button>
+    <div class="player" id="player"></div>
+    <div class="modal-body">
+      <h2 id="modalTitulo"></h2>
+      <div class="meta" id="modalMeta"></div>
+      <p class="syn" id="modalSinopse"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   🎬  SUA LISTA DE FILMES — É AQUI QUE VOCÊ EDITA!
+   =====================================================================
+   Para adicionar um filme novo:
+     1. Copie um bloco inteiro (de "{" até "},")
+     2. Cole logo abaixo, dentro da lista FILMES
+     3. Troque os dados pelos do seu filme
+     4. Salve (Commit changes) — ele aparece sozinho na página
+
+   O que significa cada campo:
+     titulo    → nome do filme (aparece no cartão e no banner)
+     categoria → vira uma fileira na página (ex.: "Ação", "Comédia")
+     ano       → ano do filme (só o número, sem aspas)
+     duracao   → texto livre (ex.: "1h 45min")
+     sinopse   → resuminho do filme
+     capa      → link de uma imagem (https://...) ou caminho no
+                 repositório (ex.: "capas/meu-filme.jpg").
+                 Deixe "" (vazio) e a página cria uma capa
+                 automática colorida com o título.
+     video     → onde o filme toca. Aceita:
+                   • link do YouTube (watch, youtu.be ou shorts)
+                   • link direto de .mp4 (https://.../filme.mp4)
+                   • arquivo no seu repositório (ex.: "filmes/filme.mp4")
+                 Deixe "" (vazio) se ainda não tiver o vídeo.
+     exemplo   → opcional. Só os filmes de teste usam "true"
+                 (mostra o selo EXEMPLO). Nos seus, não precisa.
+
+   ⚠️  Não esqueça da vírgula no fim de cada bloco:  },
+   ===================================================================== */
+const FILMES = [
+
+  /* ---------- FILMES DE EXEMPLO (apague quando colocar os seus) ---------- */
+  {
+    titulo: "Big Buck Bunny",
+    categoria: "Animação",
+    ano: 2008,
+    duracao: "10min",
+    sinopse: "Um coelho gigante e bonzinho se cansa das provocações de três roedores valentões da floresta e prepara uma vingança bem engraçada. Curta livre da Blender Foundation — filme de exemplo para testar o player.",
+    capa: "https://i.ytimg.com/vi/aqz-KE-bpKQ/maxresdefault.jpg",
+    video: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    exemplo: true
+  },
+  {
+    titulo: "Sintel",
+    categoria: "Fantasia",
+    ano: 2010,
+    duracao: "15min",
+    sinopse: "Uma jovem guerreira atravessa desertos e montanhas geladas em busca do dragãozinho que um dia salvou. Curta livre da Blender Foundation — filme de exemplo para testar o player.",
+    capa: "https://i.ytimg.com/vi/eRsGy_F2vJw/maxresdefault.jpg",
+    video: "https://www.youtube.com/watch?v=eRsGy_F2vJw",
+    exemplo: true
+  },
+  {
+    titulo: "Tears of Steel",
+    categoria: "Ficção científica",
+    ano: 2012,
+    duracao: "12min",
+    sinopse: "Quarenta anos depois de uma invasão de robôs em Amsterdã, um grupo de cientistas tenta reencenar o passado para salvar o futuro. Curta livre da Blender Foundation — filme de exemplo, com a capa automática (campo capa vazio).",
+    capa: "",
+    video: "https://youtu.be/R6MlUcmOul8",
+    exemplo: true
+  },
+
+  /* ---------- MODELO VAZIO: copie este bloco para cada filme seu ---------- */
+  /*
+  {
+    titulo: "Nome do seu filme",
+    categoria: "Ação",
+    ano: 2024,
+    duracao: "1h 45min",
+    sinopse: "Escreva aqui o resumo do filme.",
+    capa: "",
+    video: ""
+  },
+  */
+
+];
+/* ===================== FIM DA LISTA DE FILMES =====================
+   Daqui para baixo é o motor da página — não precisa mexer. 🙂      */
+
+/* ---------- utilidades ---------- */
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function gradiente(titulo) {
+  let h = 0;
+  for (let i = 0; i < titulo.length; i++) h = (h * 31 + titulo.charCodeAt(i)) % 360;
+  return "linear-gradient(135deg, hsl(" + h + ",72%,34%), hsl(" + ((h + 55) % 360) + ",78%,16%))";
+}
+function youtubeId(url) {
+  if (!url) return null;
+  const m = String(url).match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+function metaHTML(f, comCategoria) {
+  let h = '<span class="match">98% para você</span>';
+  if (f.ano) h += "<span>" + esc(f.ano) + "</span>";
+  if (f.duracao) h += "<span>" + esc(f.duracao) + "</span>";
+  if (comCategoria && f.categoria) h += '<span class="badge">' + esc(f.categoria) + "</span>";
+  if (f.exemplo) h += '<span class="badge">Exemplo</span>';
+  return h;
+}
+function capaHTML(f) {
+  const auto = '<div class="auto" style="background:' + gradiente(f.titulo) + '"><span>' + esc(f.titulo) + "</span></div>";
+  if (!f.capa) return auto;
+  return auto + '<img src="' + esc(f.capa) + '" alt="Capa de ' + esc(f.titulo) + '" loading="lazy" onerror="this.remove()" style="position:absolute;inset:0">';
+}
+
+/* ---------- estado ---------- */
+let categoriaAtiva = "Todos";
+let termoBusca = "";
+
+/* ---------- banner de destaque (primeiro filme da lista) ---------- */
+function montarDestaque() {
+  const f = FILMES[0];
+  const el = document.getElementById("destaque");
+  if (!f) { el.style.display = "none"; return; }
+  el.innerHTML =
+    '<div class="hero-grad" style="background:' + gradiente(f.titulo) + '"></div>' +
+    (f.capa
+      ? '<img class="hero-bg" src="' + esc(f.capa) + '" alt="" onerror="this.remove()">'
+      : "") +
+    '<div class="hero-shade"></div>' +
+    '<div class="hero-inner">' +
+      '<p class="hero-tag">Filme em destaque</p>' +
+      "<h1>" + esc(f.titulo) + "</h1>" +
+      '<div class="meta">' + metaHTML(f, true) + "</div>" +
+      '<p class="syn">' + esc(f.sinopse) + "</p>" +
+      '<div class="hero-actions">' +
+        '<button class="btn btn-play" data-abrir="0"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Assistir</button>' +
+        '<button class="btn btn-info" data-abrir="0">ⓘ Mais informações</button>' +
+      "</div>" +
+    "</div>";
+}
+
+/* ---------- menu de categorias ---------- */
+function categorias() {
+  const lista = [];
+  FILMES.forEach(function (f) {
+    const c = f.categoria || "Sem categoria";
+    if (lista.indexOf(c) === -1) lista.push(c);
+  });
+  return lista;
+}
+function montarMenu() {
+  const nav = document.getElementById("menuCategorias");
+  const itens = ["Todos"].concat(categorias());
+  nav.innerHTML = itens.map(function (c) {
+    return '<button data-cat="' + esc(c) + '"' + (c === categoriaAtiva ? ' class="active"' : "") + ">" + esc(c) + "</button>";
+  }).join("");
+  nav.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      categoriaAtiva = b.getAttribute("data-cat");
+      montarMenu();
+      montarFileiras();
+      document.getElementById("fileiras").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+/* ---------- cartões e fileiras ---------- */
+function cartaoHTML(f, indice) {
+  return '<button class="card" data-abrir="' + indice + '" aria-label="Assistir ' + esc(f.titulo) + '">' +
+    '<div class="thumb">' +
+      (f.exemplo ? '<span class="tag-exemplo">EXEMPLO</span>' : "") +
+      capaHTML(f) +
+      '<div class="play"><i><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i></div>' +
+    "</div>" +
+    '<div class="card-body"><h3>' + esc(f.titulo) + "</h3>" +
+      '<div class="sub">' +
+        (f.ano ? "<span>" + esc(f.ano) + "</span>" : "") +
+        (f.duracao ? "<span>" + esc(f.duracao) + "</span>" : "") +
+        (f.categoria ? '<span class="cat">' + esc(f.categoria) + "</span>" : "") +
+      "</div></div>" +
+  "</button>";
+}
+function montarFileiras() {
+  const wrap = document.getElementById("fileiras");
+  const termo = termoBusca.trim().toLowerCase();
+
+  if (termo) {
+    const achados = FILMES
+      .map(function (f, i) { return { f: f, i: i }; })
+      .filter(function (x) { return x.f.titulo.toLowerCase().indexOf(termo) !== -1; });
+    wrap.innerHTML = achados.length
+      ? '<section class="row"><h2>Resultados para “' + esc(termoBusca.trim()) + '”<span class="count">' + achados.length + (achados.length === 1 ? " filme" : " filmes") + "</span></h2>" +
+        '<div class="grid">' + achados.map(function (x) { return cartaoHTML(x.f, x.i); }).join("") + "</div></section>"
+      : '<div class="empty"><strong>Nenhum filme encontrado</strong>Não achei nada com “' + esc(termoBusca.trim()) + '”. Confira a escrita ou limpe a busca para ver o catálogo todo.</div>';
+    ligarCartoes(wrap);
+    return;
+  }
+
+  if (!FILMES.length) {
+    wrap.innerHTML = '<div class="empty"><strong>Seu catálogo está vazio</strong>Adicione o primeiro filme na lista <code>FILMES</code> do arquivo — o passo a passo está logo abaixo.</div>';
+    return;
+  }
+
+  const cats = categoriaAtiva === "Todos" ? categorias() : [categoriaAtiva];
+  wrap.innerHTML = cats.map(function (cat) {
+    const itens = FILMES
+      .map(function (f, i) { return { f: f, i: i }; })
+      .filter(function (x) { return (x.f.categoria || "Sem categoria") === cat; });
+    if (!itens.length) return "";
+    return '<section class="row"><h2>' + esc(cat) + '<span class="count">' + itens.length + (itens.length === 1 ? " filme" : " filmes") + "</span></h2>" +
+      '<div class="grid">' + itens.map(function (x) { return cartaoHTML(x.f, x.i); }).join("") + "</div></section>";
+  }).join("");
+  ligarCartoes(wrap);
+}
+function ligarCartoes(raiz) {
+  raiz.querySelectorAll("[data-abrir]").forEach(function (el) {
+    el.addEventListener("click", function () { abrirFilme(Number(el.getAttribute("data-abrir"))); });
+  });
+}
+
+/* ---------- modal com player ---------- */
+const backdrop = document.getElementById("backdrop");
+const player = document.getElementById("player");
+
+function abrirFilme(indice) {
+  const f = FILMES[indice];
+  if (!f) return;
+  document.getElementById("modalTitulo").textContent = f.titulo;
+  document.getElementById("modalMeta").innerHTML = metaHTML(f, true);
+  document.getElementById("modalSinopse").textContent = f.sinopse || "";
+
+  const yt = youtubeId(f.video);
+  if (yt) {
+    player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt +
+      '?autoplay=1&rel=0" title="Player de ' + esc(f.titulo) +
+      '" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  } else if (f.video) {
+    player.innerHTML = '<video src="' + esc(f.video) + '" controls autoplay playsinline></video>';
+  } else {
+    player.innerHTML = '<div class="no-video" style="background:' + gradiente(f.titulo) + '">' +
+      "<strong>Este filme ainda não tem vídeo</strong>" +
+      "<span>Para ele tocar aqui, preencha o campo <code>video</code> deste filme na lista <code>FILMES</code> com um link do YouTube ou o caminho do arquivo .mp4 no repositório.</span></div>";
+  }
+  backdrop.classList.add("open");
+  document.body.style.overflow = "hidden";
+  document.getElementById("fechar").focus();
+}
+function fecharFilme() {
+  backdrop.classList.remove("open");
+  player.innerHTML = ""; /* para o vídeo ao fechar */
+  document.body.style.overflow = "";
+}
+document.getElementById("fechar").addEventListener("click", fecharFilme);
+backdrop.addEventListener("click", function (e) { if (e.target === backdrop) fecharFilme(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharFilme(); });
+
+/* ---------- busca e topo ---------- */
+document.getElementById("busca").addEventListener("input", function (e) {
+  termoBusca = e.target.value;
+  montarFileiras();
+});
+window.addEventListener("scroll", function () {
+  document.getElementById("topo").classList.toggle("solid", window.scrollY > 24);
+}, { passive: true });
+
+/* ---------- liga tudo ---------- */
+montarDestaque();
+montarMenu();
+montarFileiras();
+ligarCartoes(document.getElementById("destaque"));
+</script>
+</body>
+</html>
